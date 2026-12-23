@@ -1,0 +1,21 @@
+{
+  "name": "StudyOMR — OMR 풀이노트",
+  "short_name": "StudyOMR",
+  "description": "실제 OMR 자동채점과 오답 풀이노트를 하나로 연결하는 스마트 학습 앱",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fa",
+  "theme_color": "#1d4ed8",
+  "lang": "ko",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

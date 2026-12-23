@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>StudyOMR — OMR 풀이노트</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="./vendor/pdf.min.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/omr_engine.js"></script>
+  <script defer src="./js/formatter.js"></script>
+  <script defer src="./js/ai_adapter.js"></script>
+  <script defer src="./js/sync_adapter.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <button id="btn-header-back" class="icon-btn hidden" type="button" aria-label="뒤로가기">←</button>
+        <div class="brand-wrap">
+          <span class="brand-badge">OMR</span>
+          <div class="brand-titles">
+            <h1 id="header-title">StudyOMR</h1>
+            <p id="header-subtitle" class="header-sub">OMR 채점 · 오답 풀이노트</p>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="header-credit-pill" class="credit-pill" title="남은 AI 크레딧">⚡ 20</span>
+        <button id="btn-toggle-theme" class="icon-btn" type="button" title="다크 모드 전환" aria-label="다크 모드 전환">🌓</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- ==================== TAB 1: OMR 채점 ==================== -->
+      <section id="panel-omr" class="tab-panel">
+        <!-- OMR HOME -->
+        <div id="omr-sub-home" class="subview">
+          <div class="hero-grid">
+            <article class="hero-card hero-temp">
+              <div class="hero-card-top">
+                <span class="chip chip-amber">즉시 풀이</span>
+                <span class="hero-icon">📝</span>
+              </div>
+              <h2>임시시험 시작</h2>
+              <p>답지 없이 먼저 풀거나 PDF·사진 답지를 먼저 등록해 바로채점 모드로 풀 수 있습니다.</p>
+              <div class="hero-controls">
+                <label class="inline-field">
+                  <span>문항</span>
+                  <select id="temp-qcount">
+                    <option value="10">10문항</option>
+                    <option value="20">20문항</option>
+                    <option value="40" selected>40문항</option>
+                    <option value="60">60문항</option>
+                    <option value="80">80문항</option>
+                    <option value="100">100문항</option>
+                    <option value="custom">직접 입력</option>
+                  </select>
+                </label>
+                <input id="temp-qcount-custom" class="custom-num-input hidden" type="number" min="1" max="300" value="50" placeholder="문항수" />
+                <label class="inline-field">
+                  <span>보기</span>
+                  <select id="temp-choice-count">
+                    <option value="4" selected>4지선다</option>
+                    <option value="5">5지선다</option>
+                  </select>
+                </label>
+                <label class="inline-field">
+                  <span>채점</span>
+                  <select id="temp-grading-mode">
+                    <option value="full" selected>완전채점 (제출 후 채점)</option>
+                    <option value="instant_reveal">바로채점 · 정답 즉시 표시</option>
+                    <option value="instant_hide">바로채점 · 정답 터치 확인</option>
+                  </select>
+                </label>
+              </div>
+              <div class="cta-stack">
+                <button id="btn-start-temp" class="btn btn-primary btn-full" type="button">임시 OMR 시험지 열기 →</button>
+                <button id="btn-start-temp-with-key" class="btn btn-outline btn-full btn-sm" type="button">📄📷 답지(PDF·사진) 먼저 등록하고 시작</button>
+              </div>
+            </article>
+
+            <article class="hero-card hero-library">
+              <div class="hero-card-top">
+                <span class="chip chip-blue">반복 회독용</span>
+                <span class="hero-icon">📸</span>
+              </div>
+              <h2>시험 · 답지 보관함</h2>
+              <p>오프라인 PDF 파싱 또는 AI 답지 인식으로 정답과 해설을 저장하고 여러 번 회독하세요.</p>
+              <div class="stats-row">
+                <div class="stat-pill"><strong id="omr-stat-exams">0</strong><span>저장 시험</span></div>
+                <div class="stat-pill"><strong id="omr-stat-attempts">0</strong><span>응시 기록</span></div>
+              </div>
+              <button id="btn-new-exam" class="btn btn-secondary btn-full" type="button">+ 새 시험 &amp; 답지 등록</button>
+            </article>
+          </div>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>저장된 시험 목록</h3>
+                <p class="panel-sub">기본 창작 샘플 모의고사로 3모드 채점과 오답 이관을 바로 체험해 보세요.</p>
+              </div>
+              <input id="exam-search-input" class="search-input-sm" type="search" placeholder="시험명 검색..." />
+            </div>
+            <div id="saved-exams-list" class="card-grid"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>최근 응시 &amp; 임시시험 기록</h3>
+                <p class="panel-sub">이어 풀거나 채점 결과를 다시 열고 오답을 풀이노트로 보낼 수 있습니다.</p>
+              </div>
+            </div>
+            <div id="recent-attempts-list" class="card-grid"></div>
+          </section>
+        </div>
+
+        <!-- OMR KEY SETUP -->
+        <div id="omr-sub-key" class="subview hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 id="key-setup-heading">새 시험 &amp; 답지 등록</h2>
+                <p id="key-setup-desc" class="panel-sub">텍스트 PDF는 오프라인에서 무료로 즉시 파싱되며, 사진 답지는 AI 자동 인식을 지원합니다.</p>
+              </div>
+              <span id="key-setup-badge" class="chip chip-blue">정답지 등록</span>
+            </div>
+
+            <div class="scan-box">
+              <div class="scan-actions">
+                <label class="btn btn-primary btn-sm upload-btn">
+                  📄 PDF / 📷 답지 사진
+                  <input id="answer-photo-input" type="file" accept="image/*,.pdf,application/pdf" multiple hidden />
+                </label>
+                <button id="btn-run-ai-scan" class="btn btn-accent btn-sm" type="button" disabled>✨ AI 답지·해설 인식</button>
+                <button id="btn-open-ai-settings-from-key" class="btn btn-outline btn-sm" type="button">⚙️ AI 어댑터 설정</button>
+              </div>
+              <div id="scan-status-banner" class="scan-status hidden"></div>
+              <div id="uploaded-photos-strip" class="photo-strip hidden"></div>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>시험 제목</span>
+                <input id="setup-title" type="text" placeholder="예: 일반상식 모의고사 2회" />
+              </label>
+              <label class="field">
+                <span>총 문항 수</span>
+                <input id="setup-qcount" type="number" min="1" max="300" value="40" />
+              </label>
+              <label class="field">
+                <span>보기 개수</span>
+                <select id="setup-choice-count">
+                  <option value="4" selected>4지선다 (1~4)</option>
+                  <option value="5">5지선다 (1~5)</option>
+                </select>
+              </label>
+              <label class="field field-wide">
+                <span>과목 구간 (쉼표 구분, 예: 과학·기술 1-20, 인문·사회 21-40)</span>
+                <input id="setup-sections" type="text" placeholder="예: 1과목 1-20, 2과목 21-40" />
+              </label>
+            </div>
+
+            <div class="quick-paste-box">
+              <div class="quick-paste-head">
+                <label for="setup-quick-answers"><strong>빠른 정답 일괄 입력</strong></label>
+                <button id="btn-apply-quick-answers" class="btn btn-outline btn-sm" type="button">일괄 반영</button>
+              </div>
+              <textarea id="setup-quick-answers" rows="2" placeholder="예: 2314231421 또는 1:2, 2:3, 3:1 또는 ①②③④"></textarea>
+            </div>
+
+            <div class="quick-paste-box">
+              <div class="quick-paste-head">
+                <label for="setup-quick-explanations"><strong>문항별 해설 일괄 입력</strong> (선택)</label>
+                <button id="btn-apply-quick-explanations" class="btn btn-outline btn-sm" type="button">해설 반영</button>
+              </div>
+              <textarea id="setup-quick-explanations" rows="2" placeholder="예: 001 ▶ ② 물은 1기압에서 100℃에 끓습니다."></textarea>
+            </div>
+
+            <div class="verify-section">
+              <div class="verify-head">
+                <div>
+                  <h3>정답표 확인 및 터치 수정</h3>
+                  <p id="verify-summary" class="panel-sub">입력된 정답: 0 / 40문항</p>
+                </div>
+                <button id="btn-clear-key-answers" class="btn btn-outline btn-sm" type="button">초기화</button>
+              </div>
+              <div id="verify-grid" class="verify-grid"></div>
+            </div>
+
+            <div class="sticky-footer-bar">
+              <button id="btn-cancel-key-setup" class="btn btn-outline" type="button">취소</button>
+              <button id="btn-start-temp-with-loaded-key" class="btn btn-primary hidden" type="button">이 답지로 임시시험 시작 →</button>
+              <button id="btn-save-key-and-grade" class="btn btn-primary hidden" type="button">이 답지로 바로 채점</button>
+              <button id="btn-save-exam" class="btn btn-primary" type="button">시험 보관함에 저장</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OMR SHEET VIEW -->
+        <div id="omr-sub-sheet" class="subview hidden">
+          <div class="omr-toolbar">
+            <div class="omr-meta-row">
+              <div class="omr-title-group">
+                <span id="omr-badge" class="chip chip-blue">저장 시험</span>
+                <strong id="omr-exam-title">시험 이름</strong>
+              </div>
+              <div class="omr-timer-wrap">
+                <span id="omr-timer" class="timer-pill">00:00</span>
+                <button id="btn-timer-toggle" class="btn-mini" type="button" title="일시정지/재개">⏸</button>
+              </div>
+            </div>
+
+            <div class="omr-controls-row">
+              <div class="omr-style-picker-wrap">
+                <label class="compact-select">
+                  <span>양식</span>
+                  <select id="omr-style-select">
+                    <option value="real_orange">주황 표준 OMR (10문항열)</option>
+                    <option value="real_pink">분홍 국가자격 OMR (20문항열)</option>
+                    <option value="real_purple">보라 학교·모의 OMR (20문항열)</option>
+                    <option value="real_teal">청록 공무원·과목 OMR (20문항열)</option>
+                    <option value="real_navy">네이비 수능·다교시 OMR</option>
+                    <option value="card">스마트 카드형 (모바일)</option>
+                  </select>
+                </label>
+                <button id="btn-open-omr-gallery" class="btn-mini" type="button">양식 보기</button>
+              </div>
+
+              <label class="compact-select">
+                <span>채점</span>
+                <select id="omr-mode-select">
+                  <option value="full">완전채점</option>
+                  <option value="instant_reveal">바로채점 · 정답 즉시 표시</option>
+                  <option value="instant_hide">바로채점 · 정답 터치 확인</option>
+                </select>
+              </label>
+
+              <label class="toggle-chip">
+                <input id="omr-auto-exp-toggle" type="checkbox" />
+                <span>해설 자동팝업</span>
+              </label>
+
+              <label class="compact-select" id="omr-cols-wrap">
+                <span>열</span>
+                <select id="omr-cols-select">
+                  <option value="auto" selected>자동</option>
+                  <option value="1">1열</option>
+                  <option value="2">2열</option>
+                  <option value="3">3열</option>
+                  <option value="4">4열</option>
+                </select>
+              </label>
+
+              <div class="zoom-group" role="group" aria-label="확대 축소">
+                <button id="btn-zoom-out" class="zoom-btn" type="button">−</button>
+                <button id="btn-zoom-reset" class="zoom-label" type="button">100%</button>
+                <button id="btn-zoom-in" class="zoom-btn" type="button">+</button>
+              </div>
+            </div>
+
+            <div class="omr-subbar">
+              <div id="omr-section-tabs" class="section-tabs"></div>
+              <div id="omr-progress-text" class="progress-text">0 / 10 마킹</div>
+            </div>
+          </div>
+
+          <div id="omr-viewport" class="omr-viewport">
+            <div id="omr-sheet-canvas" class="omr-sheet-canvas">
+              <div id="omr-card-header" class="omr-card-header">
+                <span class="omr-card-tag">OMR ANSWER CARD</span>
+                <span id="omr-card-subtitle">번호를 터치해 마킹하세요 (핀치 또는 +/-로 확대·축소)</span>
+              </div>
+              <div id="omr-grid" class="omr-grid"></div>
+            </div>
+          </div>
+
+          <div class="omr-bottom-bar">
+            <button id="btn-omr-upload-key" class="btn btn-accent hidden" type="button">📸 답지 제출 / 채점</button>
+            <button id="btn-omr-grade-now" class="btn btn-primary" type="button">✅ 채점하기</button>
+            <button id="btn-omr-view-result" class="btn btn-secondary hidden" type="button">📊 결과 보기</button>
+            <button id="btn-omr-reset-marks" class="btn btn-outline btn-sm" type="button">초기화</button>
+          </div>
+        </div>
+
+        <!-- OMR RESULT VIEW -->
+        <div id="omr-sub-result" class="subview hidden">
+          <div class="result-hero panel">
+            <div class="result-score-ring">
+              <span id="result-score-percent" class="score-big">0%</span>
+              <span id="result-score-fraction" class="score-sub">0 / 0 정답</span>
+            </div>
+            <div class="result-summary-info">
+              <div class="result-badges">
+                <span id="result-mode-badge" class="chip chip-blue">완전채점</span>
+                <span id="result-time-badge" class="chip chip-gray">소요시간 00:00</span>
+              </div>
+              <h2 id="result-exam-title">시험 결과</h2>
+              <p id="result-detail-line" class="panel-sub"></p>
+
+              <!-- Killer Feature CTA Banner -->
+              <div id="result-transfer-box" class="transfer-cta-box">
+                <div class="transfer-cta-copy">
+                  <strong>📚 틀린 문제 원클릭 풀이노트 보내기</strong>
+                  <span id="result-transfer-hint">오답 문항·정답·해설·도표 이미지를 풀이노트로 즉시 이관하며 중복을 자동 방지합니다.</span>
+                </div>
+                <div class="transfer-cta-actions">
+                  <button id="btn-send-wrong-to-notes" class="btn btn-primary" type="button">📚 틀린 문제 원클릭 풀이노트 보내기</button>
+                  <button id="btn-open-transferred-list" class="btn btn-secondary hidden" type="button">풀이노트에서 바로 보기 →</button>
+                </div>
+              </div>
+
+              <div class="result-actions">
+                <button id="btn-retry-wrong" class="btn btn-secondary btn-sm" type="button">틀린 문제만 다시 풀기</button>
+                <button id="btn-retry-all" class="btn btn-outline btn-sm" type="button">전체 다시 풀기</button>
+                <button id="btn-save-temp-to-library" class="btn btn-accent btn-sm hidden" type="button">시험 보관함에 저장</button>
+                <button id="btn-review-omr" class="btn btn-outline btn-sm" type="button">OMR 대조 보기</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="panel" id="result-sections-panel">
+            <h3>과목별 성적 분석</h3>
+            <div id="result-section-bars" class="section-bars"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>오답 · 해설 모아보기</h3>
+                <p class="panel-sub">문항 번호를 누르면 OMR 위치로 이동하며 해설과 도표를 함께 확인합니다.</p>
+              </div>
+              <select id="result-review-filter" class="search-input-sm">
+                <option value="wrong" selected>오답 · 미표기만</option>
+                <option value="all">전체 문항 + 해설</option>
+                <option value="with_exp">해설 있는 문항만</option>
+              </select>
+            </div>
+            <div id="result-wrong-list" class="wrong-chips-wrap"></div>
+            <div id="result-comparison-table" class="comparison-rich-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 풀이노트 ==================== -->
+      <section id="panel-notes" class="tab-panel hidden">
+        <!-- NOTES HOME -->
+        <div id="notes-sub-home" class="subview">
+          <div class="search-bar-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input id="notes-search-input" class="search-input" type="search" placeholder="문제 제목, 태그, AI 해설 검색..." autocomplete="off" />
+            <button id="btn-notes-search-clear" class="btn-search-clear hidden" type="button" aria-label="지우기">✕</button>
+          </div>
+
+          <div id="notes-home-filter-chips" class="filter-chips" role="tablist">
+            <button type="button" class="filter-chip active" data-filter="all">전체</button>
+            <button type="button" class="filter-chip" data-filter="starred">⭐ 중요</button>
+            <button type="button" class="filter-chip" data-filter="confused">😵 헷갈림</button>
+            <button type="button" class="filter-chip" data-filter="reviewing">🔄 복습중</button>
+            <button type="button" class="filter-chip" data-filter="mastered">✅ 마스터</button>
+          </div>
+
+          <div id="notes-stats-strip" class="stats-strip-4"></div>
+
+          <button id="btn-new-study-list" class="btn btn-primary btn-full" type="button">+ 새 과목 리스트 만들기</button>
+
+          <div id="study-lists-container" class="stack-list"></div>
+          <div id="notes-search-results" class="stack-list hidden"></div>
+        </div>
+
+        <!-- NOTES LIST DETAIL -->
+        <div id="notes-sub-list" class="subview hidden">
+          <div class="panel">
+            <div class="panel-header" style="margin-bottom:0;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <h2 id="list-detail-title">리스트 이름</h2>
+                  <span id="list-detail-count" class="chip chip-blue">0문제</span>
+                </div>
+                <p id="list-detail-desc" class="panel-sub"></p>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button id="btn-edit-current-list" class="btn btn-outline btn-sm" type="button">✏️ 수정</button>
+                <button id="btn-delete-current-list" class="btn btn-danger btn-sm" type="button">🗑️ 삭제</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="list-quick-actions">
+            <button id="btn-new-note" class="btn btn-primary" type="button">✨ 새 문제·AI 해설 작성</button>
+            <button id="btn-toggle-list-blind" class="btn btn-secondary btn-blind-toggle" type="button" aria-pressed="false">🙈 해설 가리고 풀기</button>
+          </div>
+
+          <button id="btn-open-batch-crop" class="btn-batch-hero" type="button">
+            <span class="batch-hero-icon">✂️</span>
+            <span class="batch-hero-text">
+              <strong>여러 문제 한 번에 자동 크롭 · 생성</strong>
+              <small>교재 캡처 사진 + AI 해설 텍스트 → 문제별 자동 자르기 &amp; 매칭</small>
+            </span>
+            <span class="batch-hero-arrow">›</span>
+          </button>
+
+          <div id="notes-list-filter-chips" class="filter-chips">
+            <button type="button" class="filter-chip active" data-filter="all">전체</button>
+            <button type="button" class="filter-chip" data-filter="starred">⭐ 중요</button>
+            <button type="button" class="filter-chip" data-filter="confused">😵 헷갈림</button>
+            <button type="button" class="filter-chip" data-filter="reviewing">🔄 복습중</button>
+            <button type="button" class="filter-chip" data-filter="mastered">✅ 마스터</button>
+          </div>
+
+          <div id="list-notes-container" class="stack-list"></div>
+        </div>
+
+        <!-- NOTE EDITOR -->
+        <div id="notes-sub-editor" class="subview hidden">
+          <div class="editor-helper-bar">
+            <span id="editor-list-badge" class="chip chip-blue">리스트</span>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-editor-to-batch" class="btn btn-outline btn-sm" type="button">✂️ 다중 크롭</button>
+              <button id="btn-editor-back-list" class="btn btn-outline btn-sm" type="button">📋 목록으로</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <label class="field">
+              <span>문제 제목 (비워두면 해설에서 자동 추출)</span>
+              <input id="note-title-input" type="text" placeholder="예: 12번 핵심 개념 정리" />
+            </label>
+            <div class="editor-status-row">
+              <div id="note-status-group" class="segmented-group">
+                <button type="button" class="seg-btn active" data-status="confused">😵 헷갈림</button>
+                <button type="button" class="seg-btn" data-status="reviewing">🔄 복습중</button>
+                <button type="button" class="seg-btn" data-status="mastered">✅ 마스터</button>
+              </div>
+              <button id="btn-note-star" class="btn btn-outline btn-sm" type="button">☆ 중요</button>
+            </div>
+            <label class="field" style="margin-top:8px;margin-bottom:0;">
+              <span>태그</span>
+              <input id="note-tags-input" type="text" placeholder="#핵심 #오답 #공식" />
+            </label>
+          </div>
+
+          <div id="editor-image-zone" class="panel editor-image-zone" tabindex="0">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btn-pick-problem-img" class="btn btn-outline btn-sm" type="button">📷 문제 캡처 추가</button>
+                <button id="btn-pick-expl-img" class="btn btn-outline btn-sm" type="button">🖼️ 해설 이미지 추가</button>
+                <input id="file-problem-img" type="file" accept="image/*" multiple hidden />
+                <input id="file-expl-img" type="file" accept="image/*" multiple hidden />
+              </div>
+              <span class="panel-sub">Ctrl+V 스크린샷 붙여넣기 지원</span>
+            </div>
+            <div id="editor-images-list" class="editor-images-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="paste-card-header">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btn-paste-clipboard" class="btn btn-outline btn-sm" type="button">📋 붙여넣기</button>
+                <button id="btn-auto-format-now" class="btn btn-accent btn-sm" type="button">✨ 스마트 자동 정리</button>
+                <button id="btn-ai-polish-note" class="btn btn-outline btn-sm" type="button">🪄 AI 다듬기</button>
+              </div>
+              <label class="toggle-chip">
+                <input id="chk-live-preview" type="checkbox" checked />
+                <span>실시간 미리보기</span>
+              </label>
+            </div>
+            <textarea id="note-raw-textarea" class="editor-textarea" rows="8" placeholder="AI 해설이나 직접 정리한 오답 풀이를 붙여넣으세요. 정답·핵심·주의·공식·표를 자동으로 깔끔하게 구조화합니다."></textarea>
+          </div>
+
+          <div id="editor-preview-card" class="panel">
+            <span class="chip chip-blue" style="margin-bottom:8px;">✨ AI 스마트 포매터 미리보기</span>
+            <h3 id="editor-preview-title" style="margin-bottom:10px;">미리보기 제목</h3>
+            <div id="editor-preview-body" class="formatted-manual"></div>
+          </div>
+
+          <div class="sticky-footer-bar">
+            <button id="btn-editor-cancel" class="btn btn-outline" type="button">취소</button>
+            <button id="btn-editor-save" class="btn btn-primary" type="button">💾 저장하고 보기</button>
+          </div>
+        </div>
+
+        <!-- NOTE READER (WITH BLIND STUDY MODE) -->
+        <div id="notes-sub-reader" class="subview hidden">
+          <div class="editor-helper-bar">
+            <button id="btn-reader-back-list" class="btn btn-outline btn-sm" type="button">← 리스트</button>
+            <div style="display:flex;gap:6px;">
+              <button id="btn-reader-edit" class="btn btn-outline btn-sm" type="button">✏️ 수정</button>
+              <button id="btn-reader-delete" class="btn btn-danger btn-sm" type="button">🗑️ 삭제</button>
+            </div>
+          </div>
+
+          <article class="panel reader-card">
+            <div class="reader-badges-row">
+              <span id="reader-list-badge" class="chip chip-blue">리스트</span>
+              <button id="btn-reader-status" class="chip chip-amber" type="button" title="터치해서 상태 변경">😵 헷갈림</button>
+              <button id="btn-reader-star" class="btn-mini" type="button">☆</button>
+              <div id="reader-tags" class="reader-tags"></div>
+            </div>
+            <h2 id="reader-title" class="reader-title">노트 제목</h2>
+            <p id="reader-meta" class="panel-sub" style="margin:4px 0 12px;"></p>
+
+            <div id="reader-problem-images" class="reader-images-section"></div>
+
+            <div class="reader-blind-bar">
+              <button id="btn-reader-blind-toggle" class="btn btn-secondary btn-sm btn-blind-toggle" type="button" aria-pressed="false">🙈 해설 가리고 풀기</button>
+            </div>
+
+            <div class="reader-explanation-wrap">
+              <div id="reader-blind-cover" class="reader-blind-cover hidden" role="button" tabindex="0">
+                <div class="blind-cover-inner">
+                  <span style="font-size:2rem;">🙈</span>
+                  <strong>해설이 가려져 있습니다 (블라인드 학습 모드)</strong>
+                  <span>스스로 답과 풀이 근거를 떠올린 뒤 터치해서 해설을 확인하세요.</span>
+                </div>
+              </div>
+              <div id="reader-body" class="formatted-manual"></div>
+            </div>
+
+            <div id="reader-expl-images" class="reader-images-section"></div>
+          </article>
+
+          <div class="reader-bottom-nav">
+            <button id="btn-reader-prev" class="btn btn-outline" type="button">← 이전 문제</button>
+            <button id="btn-reader-next" class="btn btn-outline" type="button">다음 문제 →</button>
+          </div>
+        </div>
+
+        <!-- BATCH MULTI-CROP VIEW -->
+        <div id="notes-sub-batch" class="subview hidden">
+          <div class="editor-helper-bar">
+            <span id="batch-list-badge" class="chip chip-blue">다중 크롭</span>
+            <button id="btn-batch-back-list" class="btn btn-outline btn-sm" type="button">📋 목록으로</button>
+          </div>
+
+          <div class="panel">
+            <h3>STEP 1 · 문제 페이지 캡처 올리기</h3>
+            <p class="panel-sub" style="margin:4px 0 10px;">한 장에 여러 문제가 있어도 문제별로 자동 자르기 또는 오프라인 여백 분할이 가능합니다.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="btn-batch-pick-images" class="btn btn-primary btn-sm" type="button">📷 문제 사진 여러 장 추가</button>
+              <input id="file-batch-images" type="file" accept="image/*" multiple hidden />
+            </div>
+            <div id="batch-pages-list" class="photo-strip" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <h3>STEP 2 · AI 해설 텍스트 붙여넣기 (선택)</h3>
+              <button id="btn-batch-clear-text" class="btn btn-outline btn-sm" type="button">지우기</button>
+            </div>
+            <textarea id="batch-raw-textarea" class="editor-textarea" rows="5" placeholder="예: 1번. 핵심 개념... / 2번. 공식 풀이... 형식으로 붙여넣으면 번호별로 자동 매칭됩니다."></textarea>
+          </div>
+
+          <div class="cta-stack">
+            <button id="btn-batch-analyze-ai" class="btn btn-primary btn-full" type="button">✨ AI 다중 문제 크롭 · 해설 매칭</button>
+            <button id="btn-batch-split-offline" class="btn btn-secondary btn-full" type="button">📐 API 없이 오프라인 여백 기준 분할</button>
+          </div>
+
+          <div id="batch-progress-box" class="panel hidden" style="text-align:center;">
+            <strong id="batch-progress-text">분석 중...</strong>
+          </div>
+
+          <div id="batch-results-section" class="hidden">
+            <div class="panel-header">
+              <span id="batch-results-summary" class="chip chip-blue">0개 추출</span>
+              <button id="btn-batch-add-manual" class="btn btn-outline btn-sm" type="button">+ 영역 수동 추가</button>
+            </div>
+            <div id="batch-results-list" class="stack-list"></div>
+          </div>
+
+          <div class="sticky-footer-bar">
+            <button id="btn-batch-cancel" class="btn btn-outline" type="button">취소</button>
+            <button id="btn-batch-save-all" class="btn btn-primary" type="button" disabled>🚀 선택한 문제 일괄 저장</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 통계/회독 ==================== -->
+      <section id="panel-stats" class="tab-panel hidden">
+        <div class="stats-strip-4" id="analytics-kpi-grid"></div>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>과목별 정답률 · 오답률 분석</h3>
+              <p class="panel-sub">정답률이 낮은 취약 과목부터 우선 표시됩니다.</p>
+            </div>
+          </div>
+          <div id="analytics-subject-bars" class="section-bars"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>자주 틀리는 취약 문항 TOP</h3>
+              <p class="panel-sub">반복해서 틀린 문항을 바로 풀이노트로 보내 집중 복습하세요.</p>
+            </div>
+          </div>
+          <div id="analytics-weak-list" class="stack-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>시험별 회독 추이</h3>
+              <p class="panel-sub">1회독 대비 최근 회독 점수 변화를 확인합니다.</p>
+            </div>
+          </div>
+          <div id="analytics-trend-list" class="stack-list"></div>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 4: 설정/플랜 ==================== -->
+      <section id="panel-settings" class="tab-panel hidden">
+        <!-- Plan & Credits -->
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>구독 플랜 &amp; AI 크레딧</h3>
+              <p class="panel-sub" id="settings-plan-status">현재 플랜: 무료 체험 (Free) · 잔여 20 크레딧</p>
+            </div>
+            <span id="settings-plan-badge" class="chip chip-blue">FREE</span>
+          </div>
+          <div id="plan-tiers-grid" class="plan-grid"></div>
+          <p class="panel-sub" style="margin-top:10px;">
+            ※ 실제 앱 스토어 결제는 Google Play Billing / 웹 결제 웹훅 연동 후 활성화됩니다. 현재 MVP에서는 로컬 플랜 시뮬레이션으로 체험할 수 있습니다.
+          </p>
+        </section>
+
+        <!-- AI Proxy / Local Test Adapter -->
+        <section class="panel">
+          <h3>🤖 AI 연결 어댑터 (서버 프록시 / 로컬 테스트)</h3>
+          <p class="panel-sub" style="margin:4px 0 12px;">
+            상용 배포에서는 서버 AI 프록시(Supabase Edge Function)를 통해 API 키를 서버에만 보관합니다. AI 해설은 참고용이며 공식 교재를 함께 확인하세요.
+          </p>
+
+          <label class="field">
+            <span>연결 모드</span>
+            <select id="cfg-ai-mode">
+              <option value="proxy">서버 AI 프록시 모드 (상용 기본 · API 키 서버 은닉)</option>
+              <option value="local_test">로컬 테스트 어댑터 (개발·개인 검증용)</option>
+            </select>
+          </label>
+
+          <div id="cfg-ai-proxy-group">
+            <label class="field">
+              <span>Supabase AI 프록시 URL (HTTPS 필수)</span>
+              <input id="cfg-ai-proxy-url" type="url" placeholder="https://your-project.supabase.co/functions/v1/ai-proxy" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>사용자 인증 JWT 토큰 (로그인 세션 연동)</span>
+              <input id="cfg-ai-proxy-token" type="password" placeholder="Bearer JWT..." autocomplete="off" />
+            </label>
+          </div>
+
+          <div id="cfg-ai-local-group" class="hidden">
+            <label class="field">
+              <span>로컬 테스트용 AI API 키 (기기 내부 전용 · 배포 빌드 비포함)</span>
+              <input id="cfg-ai-local-key" type="password" placeholder="테스트 키 입력 (미입력 시 오프라인 파서·포매터 사용)" autocomplete="off" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>AI 모델</span>
+            <input id="cfg-ai-model" type="text" value="gemini-2.5-flash-lite" />
+          </label>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="btn-save-ai-adapter" class="btn btn-primary btn-sm" type="button">설정 저장</button>
+            <button id="btn-test-ai-adapter" class="btn btn-outline btn-sm" type="button">연결 테스트</button>
+            <span id="cfg-ai-status" class="panel-sub"></span>
+          </div>
+        </section>
+
+        <!-- Cloud Sync Adapter -->
+        <section class="panel">
+          <h3>☁️ 클라우드 동기화 어댑터 (Supabase RLS)</h3>
+          <p class="panel-sub" style="margin:4px 0 12px;">기본값은 100% 오프라인 로컬(IndexedDB)이며, Supabase 프로젝트 연결 시 멀티기기 동기화를 지원합니다.</p>
+          <label class="field">
+            <span>동기화 모드</span>
+            <select id="cfg-sync-mode">
+              <option value="local_only">오프라인 로컬 전용 (StudyOmrDB)</option>
+              <option value="supabase">Supabase 멀티유저 클라우드 동기화</option>
+            </select>
+          </label>
+          <div id="cfg-sync-supabase-group" class="hidden">
+            <label class="field">
+              <span>Supabase Project URL</span>
+              <input id="cfg-sync-url" type="url" placeholder="https://your-project.supabase.co" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Supabase Anon Key</span>
+              <input id="cfg-sync-anon-key" type="password" placeholder="eyJ..." autocomplete="off" />
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button id="btn-save-sync-adapter" class="btn btn-secondary btn-sm" type="button">동기화 설정 저장</button>
+            <span id="cfg-sync-status" class="panel-sub"></span>
+          </div>
+        </section>
+
+        <!-- WebView-Safe Backup & Account Deletion -->
+        <section class="panel">
+          <h3>💾 안전한 JSON 백업 / 복원 (WebView 호환)</h3>
+          <p id="settings-storage-stats" class="panel-sub" style="margin:4px 0 12px;"></p>
+          <div class="backup-actions-grid">
+            <button id="btn-export-backup-safe" class="btn btn-primary btn-sm" type="button">📤 통합 JSON 백업 내보내기</button>
+            <button id="btn-export-backup-text" class="btn btn-outline btn-sm" type="button">📋 텍스트/클립보드 백업 (WebView용)</button>
+            <label class="btn btn-secondary btn-sm upload-btn">
+              📥 JSON 파일 불러오기
+              <input id="input-import-backup-file" type="file" accept=".json,application/json" hidden />
+            </label>
+            <button id="btn-import-backup-text" class="btn btn-outline btn-sm" type="button">📝 텍스트 붙여넣기 복원</button>
+          </div>
+
+          <hr class="divider" />
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong>계정 및 로컬 데이터 초기화</strong>
+              <p class="panel-sub">Google Play 데이터 삭제 정책에 따라 기기 내 모든 시험·응시·풀이노트를 즉시 삭제합니다.</p>
+            </div>
+            <button id="btn-reset-all-data" class="btn btn-danger btn-sm" type="button">🗑️ 전체 데이터 초기화</button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation (4 Unified Commercial Tabs) -->
+    <nav class="bottom-nav" aria-label="하단 주 메뉴">
+      <button type="button" class="bottom-nav-btn active" data-tab="omr">
+        <span class="nav-icon">📝</span>
+        <span class="nav-label">OMR 채점</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="notes">
+        <span class="nav-icon">📘</span>
+        <span class="nav-label">풀이노트</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="stats">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">통계/회독</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">설정/플랜</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Exam Launch Modal -->
+  <div id="modal-launch-exam" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="launch-exam-title">시험 시작</h3>
+        <button class="icon-btn modal-close" data-close="modal-launch-exam" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="launch-exam-meta" class="panel-sub"></p>
+        <div class="mode-radio-list">
+          <label class="mode-option">
+            <input type="radio" name="launch-mode" value="full" checked />
+            <div><strong>완전채점 방식</strong><span>모든 문제를 마킹한 뒤 [채점하기]로 한꺼번에 채점합니다.</span></div>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="launch-mode" value="instant_reveal" />
+            <div><strong>바로채점 · 정답 즉시 표시</strong><span>마킹 즉시 O/X와 정답 번호가 표시됩니다.</span></div>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="launch-mode" value="instant_hide" />
+            <div><strong>바로채점 · 정답 터치 확인</strong><span>O/X만 바로 알려주고 정답 번호는 [정답] 터치 시 공개됩니다.</span></div>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-launch-edit-key" class="btn btn-outline" type="button">답지 수정</button>
+        <button id="btn-launch-start" class="btn btn-primary" type="button">OMR 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OMR Template Gallery Modal -->
+  <div id="modal-omr-gallery" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>OMR 답안지 양식 선택 (실제 OMR 5종 + 카드형)</h3>
+        <button class="icon-btn modal-close" data-close="modal-omr-gallery" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="omr-gallery-grid" class="omr-gallery-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Question Explanation Modal -->
+  <div id="modal-edit-explanation" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="edit-exp-title">1번 문항 해설 편집</h3>
+        <button class="icon-btn modal-close" data-close="modal-edit-explanation" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="edit-exp-answer-badge" class="panel-sub"></p>
+        <label class="field">
+          <span>해설 내용</span>
+          <textarea id="edit-exp-textarea" rows="6" placeholder="정답 근거, 핵심 포인트, 주의사항을 입력하세요."></textarea>
+        </label>
+        <div id="edit-exp-img-wrap" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+          <img id="edit-exp-img-preview" class="exp-img-preview" alt="해설 도표" />
+          <button id="btn-edit-exp-remove-img" class="btn btn-danger btn-sm" type="button">첨부 이미지 삭제</button>
+        </div>
+        <label class="btn btn-outline btn-sm upload-btn">
+          🖼️ 도표/계산식 이미지 첨부
+          <input id="input-edit-exp-img" type="file" accept="image/*" hidden />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline modal-close" data-close="modal-edit-explanation" type="button">닫기</button>
+        <button id="btn-edit-exp-save" class="btn btn-primary" type="button">해설 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Question Explanation Modal -->
+  <div id="modal-explanation" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="view-exp-title">1번 문항 해설</h3>
+        <button class="icon-btn modal-close" data-close="modal-explanation" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="view-exp-status-row" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <div id="view-exp-image-wrap" class="hidden">
+          <img id="view-exp-img" class="exp-img-preview" alt="해설 이미지" />
+        </div>
+        <div id="view-exp-content" class="formatted-manual"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-view-exp-prev" class="btn btn-outline btn-sm" type="button">← 이전</button>
+        <button id="btn-view-exp-next" class="btn btn-outline btn-sm" type="button">다음 →</button>
+        <button class="btn btn-primary modal-close" data-close="modal-explanation" type="button">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Study List Create/Edit Modal -->
+  <div id="modal-study-list" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-study-list-heading">새 과목 리스트</h3>
+        <button class="icon-btn modal-close" data-close="modal-study-list" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>리스트 이름</span>
+          <input id="input-study-list-name" type="text" placeholder="예: 일반상식 오답노트" maxlength="40" />
+        </label>
+        <label class="field">
+          <span>설명 (선택)</span>
+          <input id="input-study-list-desc" type="text" placeholder="학습 목표나 과목 메모" maxlength="80" />
+        </label>
+        <div class="field">
+          <span>아이콘</span>
+          <div id="study-list-icon-picker" class="picker-row">
+            <button type="button" class="picker-item active" data-icon="📘">📘</button>
+            <button type="button" class="picker-item" data-icon="🎯">🎯</button>
+            <button type="button" class="picker-item" data-icon="💡">💡</button>
+            <button type="button" class="picker-item" data-icon="🧠">🧠</button>
+            <button type="button" class="picker-item" data-icon="📝">📝</button>
+            <button type="button" class="picker-item" data-icon="📐">📐</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>색상</span>
+          <div id="study-list-color-picker" class="picker-row">
+            <button type="button" class="color-dot active" data-color="#2563eb" style="background:#2563eb"></button>
+            <button type="button" class="color-dot" data-color="#10b981" style="background:#10b981"></button>
+            <button type="button" class="color-dot" data-color="#7c3aed" style="background:#7c3aed"></button>
+            <button type="button" class="color-dot" data-color="#d97706" style="background:#d97706"></button>
+            <button type="button" class="color-dot" data-color="#dc2626" style="background:#dc2626"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline modal-close" data-close="modal-study-list" type="button">취소</button>
+        <button id="btn-save-study-list" class="btn btn-primary" type="button">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Crop Adjuster Modal -->
+  <div id="modal-crop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>✂️ 문제 자르기 영역 조정</h3>
+        <button class="icon-btn modal-close" data-close="modal-crop" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="crop-stage">
+          <img id="crop-stage-img" class="crop-stage-img" alt="원본 페이지" />
+          <div id="crop-box-overlay" class="crop-box-overlay"></div>
+        </div>
+        <p id="crop-coords-label" class="panel-sub"></p>
+        <div class="crop-sliders-grid">
+          <label class="field"><span>위쪽</span><input type="range" id="crop-ymin" min="0" max="980" value="100" /></label>
+          <label class="field"><span>아래쪽</span><input type="range" id="crop-ymax" min="20" max="1000" value="450" /></label>
+          <label class="field"><span>왼쪽</span><input type="range" id="crop-xmin" min="0" max="980" value="40" /></label>
+          <label class="field"><span>오른쪽</span><input type="range" id="crop-xmax" min="20" max="1000" value="960" /></label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline modal-close" data-close="modal-crop" type="button">취소</button>
+        <button id="btn-crop-apply" class="btn btn-primary" type="button">✂️ 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WebView-Safe Text Backup/Restore Modal -->
+  <div id="modal-json-text" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-json-text-title">JSON 백업 텍스트</h3>
+        <button class="icon-btn modal-close" data-close="modal-json-text" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-json-text-desc" class="panel-sub"></p>
+        <textarea id="modal-json-textarea" rows="10" style="width:100%;font-family:monospace;font-size:12px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline modal-close" data-close="modal-json-text" type="button">닫기</button>
+        <button id="btn-json-copy" class="btn btn-secondary hidden" type="button">📋 전체 복사</button>
+        <button id="btn-json-apply-restore" class="btn btn-primary hidden" type="button">📥 복원 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="modal-lightbox" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <div class="modal-header">
+        <strong id="lightbox-caption">이미지 크게 보기</strong>
+        <button class="icon-btn modal-close" data-close="modal-lightbox" type="button">✕</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" alt="확대 이미지" />
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+</body>
+</html>
