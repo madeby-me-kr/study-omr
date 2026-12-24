@@ -105,6 +105,14 @@
       color: var(--warn-text);
     }
     .callout strong { display: block; margin-bottom: 4px; }
+    code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      font-size: 0.88em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--soft);
+    }
     a { color: var(--primary); }
     .footer {
       margin-top: 22px;
@@ -171,14 +179,20 @@
             <td>신고 대상 유형, 신고 사유, 상세 내용(선택), 사용자 식별자(로그인 시)</td>
             <td>AI 오류·부적절 신고 제출 시</td>
           </tr>
+          <tr>
+            <td>보상형 광고 (Google AdMob, Android 앱)</td>
+            <td>Android 광고 ID(AD_ID), 기기·OS 정보, IP 기반 대략적 위치, 광고 조회·보상 완료 및 진단 로그</td>
+            <td>Android 앱에서 보상형 동영상 광고 요청·시청 시</td>
+          </tr>
         </tbody>
       </table>
 
       <h2>2. 개인정보의 이용 목적</h2>
       <ul>
         <li>회원 식별, 로그인 세션 유지, 멀티기기 간 OMR·풀이노트 클라우드 동기화 제공</li>
-        <li>1개월 집중 패스·크레딧 팩 이용권 적용 및 AI 크레딧 잔액의 안전한 서버 원장 관리</li>
+        <li>이용권·프로모션 코드 적용 및 AI 크레딧 잔액의 안전한 서버 원장 관리</li>
         <li>AI 답지 인식·다중 크롭·해설 정리 기능의 서버 프록시 처리 및 오류 시 자동 크레딧 환불</li>
+        <li>Google AdMob 보상형 동영상 광고 제공, 무료 AI 크레딧(+5) 지급 검증(일 최대 5회·60초 쿨다운) 및 부정 이용(어뷰징) 방지</li>
         <li>AI 생성 콘텐츠 오류·부적절 내용 신고 검토 및 서비스 품질 개선, 고객 문의 응대</li>
       </ul>
 
@@ -189,14 +203,30 @@
         <li><strong>관계 법령에 따른 보관</strong>: 「전자상거래 등에서의 소비자보호에 관한 법률」 등 법령에 따라 보존이 필요한 거래·대금 결제 기록은 법정 기간 동안 안전하게 분리 보관 후 파기합니다.</li>
       </ul>
 
-      <h2>4. 제3자 제공 및 처리 위탁 (광고 목적 판매 없음)</h2>
-      <p>운영자는 이용자의 개인정보를 제3자에게 판매하거나 광고·타겟 마케팅 목적으로 공유하지 않습니다. 서비스 제공을 위한 인프라 위탁 현황은 아래와 같습니다.</p>
+      <h2>4. 제3자 제공, 처리 위탁 및 외부 SDK 연동</h2>
+      <p>운영자는 이용자의 개인정보를 임의로 제3자에게 판매하지 않습니다. 다만 클라우드 동기화, AI 분석 및 무료 AI 크레딧 보상형 광고 제공을 위해 아래와 같이 외부 인프라 및 SDK를 연동합니다.</p>
       <ul>
         <li><strong>Supabase Inc.</strong>: 클라우드 인증(Auth), PostgreSQL 데이터베이스(행 단위 보안 RLS 적용), 비공개 파일 스토리지, Edge Functions 운영</li>
         <li><strong>Google LLC (Gemini API)</strong>: 이용자가 AI 답지 인식·문제 크롭·해설 다듬기를 실행한 경우 서버 프록시를 통해 요청 데이터 처리</li>
+        <li><strong>Google LLC (Google AdMob / Google Mobile Ads SDK)</strong>: Android 앱에서 무료 AI 크레딧 충전용 보상형 동영상 광고 제공, 광고 성과 측정 및 부정 클릭 방지 (<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google 개인정보처리방침</a>)</li>
       </ul>
 
-      <h2 id="account-deletion">5. 이용자의 권리 및 계정·데이터 영구 삭제 방법 (Google Play 정책 준수)</h2>
+      <h2 id="admob-ad-id">5. Google AdMob SDK 사용, Android 광고 ID(AD_ID) 및 맞춤형 광고 거부 방법</h2>
+      <p>
+        StudyOMR Android 앱은 이용자가 무료로 AI 크레딧(+5)을 충전할 수 있도록 <strong>Google AdMob SDK(Google Mobile Ads SDK)</strong>를 탑재하고 있습니다.
+      </p>
+      <ul>
+        <li><strong>Android 광고 ID(AD_ID) 수집 및 이용 목적</strong>: Android 광고 ID(<code>com.google.android.gms.permission.AD_ID</code>), 기기 모델·OS 정보, 광고 노출·시청 완료 이벤트는 ① 맞춤형 또는 비맞춤형 보상형 동영상 광고 제공, ② 광고 시청 완료 확인 및 무료 AI 크레딧(+5) 지급, ③ 광고 성과 측정 및 부정 이용(어뷰징) 방지를 위해 Google AdMob SDK에 의해 수집·이용됩니다. 운영자의 자체 서버에는 이용자의 Android 광고 ID를 별도로 저장하지 않습니다.</li>
+        <li><strong>기기 설정에서 맞춤형 광고 거부(옵트아웃) 및 광고 ID 삭제·재설정 방법</strong>:
+          이용자는 언제든지 Android 기기 설정에서 맞춤형 광고를 거부하거나 광고 ID를 재설정·삭제할 수 있습니다.
+          <ul>
+            <li><strong>Android 기기</strong>: <b>기기 설정 → Google → 광고(Ads)</b>로 이동하여 <b>「광고 ID 재설정」</b> 또는 <b>「광고 ID 삭제」</b>를 선택하거나, <b>「광고 맞춤설정 선택 해제(맞춤형 광고 거부)」</b>를 설정할 수 있습니다. (일부 Android 버전·제조사 기기에서는 <b>설정 → 개인정보 보호 → 광고</b> 경로를 사용합니다.)</li>
+            <li>맞춤형 광고를 거부하거나 광고 ID를 삭제하더라도 StudyOMR의 모든 학습 기능 및 보상형 광고 시청을 통한 무료 AI 크레딧 충전은 정상적으로 이용할 수 있습니다(이 경우 비맞춤형 광고가 표시될 수 있습니다).</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h2 id="account-deletion">6. 이용자의 권리 및 계정·데이터 영구 삭제 방법 (Google Play 정책 준수)</h2>
       <div class="callout">
         <strong>① 앱 내에서 즉시 영구 삭제 (권장)</strong>
         앱 하단 <b>[설정/플랜] → [클라우드 계정 · 멀티기기 동기화] → [계정 및 클라우드 데이터 영구 삭제]</b>에서 2단계 확인을 완료하면
@@ -209,14 +239,14 @@
         본인 확인 후 <strong>7일 이내</strong>에 해당 계정과 모든 클라우드 데이터를 영구 파기하고 회신해 드립니다.
       </div>
 
-      <h2>6. 개인정보의 안전성 확보 조치</h2>
+      <h2>7. 개인정보의 안전성 확보 조치</h2>
       <ul>
         <li>모든 클라우드 통신은 HTTPS(TLS 1.2 이상)로 암호화되며 Android WebView 혼합 콘텐츠를 차단합니다.</li>
         <li>데이터베이스 전 테이블에 Row Level Security(RLS)를 적용하여 본인 인증 토큰 외 타인의 데이터 접근을 원천 차단합니다.</li>
         <li>AI API 키는 클라이언트 앱에 포함되지 않으며 서버 환경변수에서만 안전하게 관리됩니다.</li>
       </ul>
 
-      <h2>7. 개인정보 보호책임자 및 문의처</h2>
+      <h2>8. 개인정보 보호책임자 및 문의처</h2>
       <ul>
         <li><strong>운영 브랜드 / 담당자</strong>: 불편해서만듦 (StudyOMR 운영팀)</li>
         <li><strong>문의 이메일</strong>: <a href="mailto:awdfth170915@gmail.com">awdfth170915@gmail.com</a></li>

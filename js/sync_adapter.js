@@ -12,22 +12,22 @@
   var PLAN_TIERS = [
     {
       id: 'free',
-      name: '무료 체험 (Free)',
-      priceLabel: '₩0',
-      creditsLabel: '가입 20 + 월 10 크레딧',
+      name: '무료 기본 (Free)',
+      priceLabel: '무료',
+      creditsLabel: '가입 20 + 광고 무료 충전 (일 최대 +25)',
       features: [
         'OMR 5종 + 카드형 무제한 채점',
         '오프라인 PDF 답지 자동 파싱 무제한',
         '로컬 풀이노트 · 블라인드 학습 · 포매터 무제한',
-        '클라우드 체험 저장소 50MB'
+        'Android 앱 보상형 광고 시청으로 매일 +5 AI 크레딧 무료 충전 (일 5회)'
       ]
     },
     {
       id: 'pro',
-      name: 'Pro 정기 구독',
-      priceLabel: '월 ₩4,900',
+      name: 'Pro 플랜',
+      priceLabel: '프로모션 · 코드 적용',
       creditsLabel: '매월 150 AI 크레딧',
-      badge: '인기',
+      badge: '확장',
       features: [
         'AI 답지/해설 인식 · 다중 문제 자동 크롭 대폭 확대',
         'Supabase 멀티기기 실시간 클라우드 동기화',
@@ -38,11 +38,11 @@
     {
       id: 'pass_30d',
       name: '1개월 집중 패스',
-      priceLabel: '₩5,900 (1회성 · 30일)',
-      creditsLabel: '200 AI 크레딧 즉시 지급',
+      priceLabel: '이용권 · 프로모션 코드',
+      creditsLabel: '200 AI 크레딧 즉시 지급 (30일)',
       badge: '시험 직전 추천',
       features: [
-        '자동 결제 없는 30일 단기 집중 패스',
+        '30일 단기 집중 학습용 이용권 코드 적용',
         'Pro 전체 기능 + 대용량 200 AI 크레딧',
         '만료 후에도 로컬/클라우드 노트 열람 및 JSON 백업 유지'
       ]

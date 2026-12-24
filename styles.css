@@ -108,8 +108,11 @@ html, body {
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
-  border: 1px solid rgba(29, 78, 216, 0.2);
+  border: 1px solid rgba(29, 78, 216, 0.25);
+  cursor: pointer;
+  line-height: 1.2;
 }
+.credit-pill:hover { background: var(--primary); color: #fff; }
 
 .icon-btn {
   width: 36px;
@@ -837,4 +840,51 @@ html, body {
   text-decoration: none;
   font-size: 13px;
   font-weight: 700;
+}
+
+/* AdMob Rewarded Video Ad Free Credit Recharge UI */
+.ad-reward-panel {
+  border-top: 4px solid var(--green);
+  background: linear-gradient(180deg, var(--green-soft) 0%, var(--surface) 48%);
+}
+.btn-ad-reward {
+  background: linear-gradient(135deg, #16a34a, #0284c7);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.24);
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+}
+.btn-ad-reward:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.ad-platform-note {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.low-credit-summary {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.low-credit-inline-bar {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
 }

@@ -133,7 +133,11 @@
         saveConfig({ creditsRemaining: data.creditsRemaining });
       }
       if (!res.ok || !data.ok) {
-        throw new Error(data.message || ('AI 프록시 오류 (HTTP ' + res.status + ')'));
+        var proxyErr = new Error(data.message || ('AI 프록시 오류 (HTTP ' + res.status + ')'));
+        proxyErr.status = res.status;
+        proxyErr.code = data.code || (res.status === 402 ? 'INSUFFICIENT_CREDITS' : 'AI_PROXY_ERROR');
+        if (typeof data.creditsRemaining === 'number') proxyErr.creditsRemaining = data.creditsRemaining;
+        throw proxyErr;
       }
       return data.text || '';
     }

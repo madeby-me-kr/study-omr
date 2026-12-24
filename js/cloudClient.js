@@ -709,7 +709,7 @@
           code: 'INSUFFICIENT_CREDITS',
           creditsRemaining: (r.data && typeof r.data.creditsRemaining === 'number') ? r.data.creditsRemaining : 0,
           creditsRequired: (r.data && r.data.creditsRequired) || 1,
-          message: (r.data && r.data.message) || 'AI 크레딧이 모두 소진되었습니다. 이용권 코드를 등록하거나 플랜을 업그레이드해 주세요.'
+          message: (r.data && r.data.message) || 'AI 크레딧이 모두 소진되었습니다. 짧은 광고를 보고 무료 충전하거나 이용권 코드를 등록해 주세요.'
         };
       }
 
@@ -829,6 +829,97 @@
         creditsGranted: r.data.creditsGranted,
         creditsRemaining: r.data.creditsRemaining,
         message: r.data.message || '이용권이 성공적으로 적용되었습니다!'
+      };
+    }
+
+    async function grantAdReward(payload) {
+      payload = payload || {};
+      if (!isCloudConfigured()) {
+        return { ok: false, mode: 'demo', code: 'CLOUD_NOT_CONFIGURED', message: '클라우드 서버가 설정되지 않았습니다.' };
+      }
+      var session = getSession();
+      var cfg = getConfig();
+      if (!session || !isUserJwtToken(session.accessToken, cfg.supabaseAnonKey)) {
+        return { ok: false, mode: 'cloud', status: 401, code: 'UNAUTHORIZED', message: '클라우드 계정 로그인이 필요합니다.' };
+      }
+      var reqId = String(payload.requestId || ('ad_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)));
+      var r = await requestJson(cfg.supabaseUrl + '/functions/v1/grant-ad-reward', {
+        method: 'POST',
+        headers: buildHeaders(cfg, session, {
+          'Content-Type': 'application/json',
+          'x-request-id': reqId
+        }),
+        body: JSON.stringify({
+          adUnitId: payload.adUnitId || '',
+          requestId: reqId,
+          platform: payload.platform || 'android',
+          metadata: payload.metadata || {}
+        })
+      });
+
+      if (r.data && typeof r.data.creditsRemaining === 'number') {
+        savePlanMeta({ creditsRemaining: r.data.creditsRemaining });
+      }
+
+      if (!r.ok || !r.data || !r.data.ok) {
+        return {
+          ok: false,
+          mode: 'cloud',
+          status: r.status,
+          code: (r.data && r.data.code) || 'AD_REWARD_FAILED',
+          creditsGranted: 0,
+          creditsRemaining: (r.data && typeof r.data.creditsRemaining === 'number') ? r.data.creditsRemaining : getPlanMeta().creditsRemaining,
+          dailyUsed: (r.data && typeof r.data.dailyUsed === 'number') ? r.data.dailyUsed : 0,
+          dailyLimit: (r.data && typeof r.data.dailyLimit === 'number') ? r.data.dailyLimit : 5,
+          remainingToday: (r.data && typeof r.data.remainingToday === 'number') ? r.data.remainingToday : 0,
+          cooldownRemainingSeconds: (r.data && typeof r.data.cooldownRemainingSeconds === 'number') ? r.data.cooldownRemainingSeconds : 0,
+          message: (r.data && r.data.message) || '광고 보상 지급에 실패했습니다.'
+        };
+      }
+
+      return {
+        ok: true,
+        mode: 'cloud',
+        status: 200,
+        creditsGranted: typeof r.data.creditsGranted === 'number' ? r.data.creditsGranted : 5,
+        creditsRemaining: typeof r.data.creditsRemaining === 'number' ? r.data.creditsRemaining : getPlanMeta().creditsRemaining,
+        dailyUsed: typeof r.data.dailyUsed === 'number' ? r.data.dailyUsed : 1,
+        dailyLimit: typeof r.data.dailyLimit === 'number' ? r.data.dailyLimit : 5,
+        remainingToday: typeof r.data.remainingToday === 'number' ? r.data.remainingToday : 4,
+        cooldownRemainingSeconds: typeof r.data.cooldownRemainingSeconds === 'number' ? r.data.cooldownRemainingSeconds : 60,
+        requestId: r.data.requestId || reqId,
+        message: r.data.message || '광고 시청 보상으로 +5 AI 크레딧이 충전되었습니다!'
+      };
+    }
+
+    async function fetchAdRewardStatus() {
+      if (!isCloudConfigured()) {
+        return { ok: false, mode: 'demo', code: 'CLOUD_NOT_CONFIGURED' };
+      }
+      var session = getSession();
+      var cfg = getConfig();
+      if (!session || !isUserJwtToken(session.accessToken, cfg.supabaseAnonKey)) {
+        return { ok: false, mode: 'cloud', status: 401, code: 'UNAUTHORIZED' };
+      }
+      var r = await requestJson(cfg.supabaseUrl + '/functions/v1/grant-ad-reward', {
+        method: 'GET',
+        headers: buildHeaders(cfg, session)
+      });
+      if (!r.ok || !r.data || !r.data.ok) {
+        return { ok: false, mode: 'cloud', status: r.status, code: (r.data && r.data.code) || 'AD_STATUS_FAILED' };
+      }
+      if (typeof r.data.creditsRemaining === 'number') {
+        savePlanMeta({ creditsRemaining: r.data.creditsRemaining });
+      }
+      return {
+        ok: true,
+        mode: 'cloud',
+        status: 200,
+        creditsRemaining: r.data.creditsRemaining,
+        dailyUsed: r.data.dailyUsed,
+        dailyLimit: r.data.dailyLimit,
+        remainingToday: r.data.remainingToday,
+        cooldownRemainingSeconds: r.data.cooldownRemainingSeconds
       };
     }
 
@@ -967,6 +1058,8 @@
       syncNow: syncNow,
       invokeAiProxy: invokeAiProxy,
       redeemPassCode: redeemPassCode,
+      grantAdReward: grantAdReward,
+      fetchAdRewardStatus: fetchAdRewardStatus,
       reportAiContent: reportAiContent,
       deleteAccount: deleteAccount,
       resetDemoState: resetDemoState

@@ -1,5 +1,5 @@
 /* StudyOMR Service Worker (Offline-First PWA Shell) */
-const CACHE_NAME = 'studyomr-shell-v3';
+const CACHE_NAME = 'studyomr-shell-v4';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL_URLS = [
   './js/sync_adapter.js',
   './js/cloudConfig.js',
   './js/cloudClient.js',
+  './js/admobClient.js',
   './js/app.js'
 ];
 

@@ -11,6 +11,7 @@
   var AI = window.StudyAIAdapter;
   var Sync = window.StudySyncAdapter;
   var Cloud = window.StudyOmrCloud;
+  var AdMob = window.StudyOmrAdMob;
 
   var STATUS_META = {
     confused: { label: '😵 헷갈림', cls: 'chip-amber', next: 'reviewing' },
@@ -78,6 +79,7 @@
       resultIndex: -1,
       bbox: [100, 40, 450, 960]
     },
+    adCooldownTimerId: null,
     lastBackAt: 0
   };
 
@@ -157,6 +159,138 @@
     if (pill) {
       pill.textContent = '⚡ ' + cfg.creditsRemaining;
     }
+    if ($('key-low-credit-bar')) {
+      $('key-low-credit-bar').classList.toggle('hidden', cfg.creditsRemaining > 2);
+    }
+    if ($('low-credit-badge')) {
+      $('low-credit-badge').textContent = '현재 잔여: ' + cfg.creditsRemaining + ' 크레딧';
+    }
+  }
+
+  function isInsufficientCreditsError(err) {
+    if (!err) return false;
+    if (err.code === 'INSUFFICIENT_CREDITS' || err.status === 402) return true;
+    var msg = String(err.message || '');
+    return /INSUFFICIENT_CREDITS|크레딧이\s*(?:모두\s*소진|부족)/i.test(msg);
+  }
+
+  function setAdRewardStatusMessage(msg, kind, source) {
+    var targets = [];
+    if (!source || source === 'settings') targets.push($('ad-reward-status'));
+    if (!source || source === 'modal') targets.push($('modal-ad-reward-status'));
+    targets.forEach(function (el) {
+      if (!el) return;
+      if (!msg) {
+        el.className = 'scan-status hidden';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.className = 'scan-status' + (kind ? (' ' + kind) : '');
+    });
+  }
+
+  function syncAdRewardUi() {
+    if (!AdMob || typeof AdMob.getStatus !== 'function') return;
+    var st = AdMob.getStatus();
+    var label;
+    var disabled = false;
+
+    if (st.isBusy) {
+      label = '🎬 광고를 준비하고 있습니다...';
+      disabled = true;
+    } else if (st.remainingToday <= 0) {
+      label = '✅ 오늘의 무료 광고 충전 완료 (오늘 ' + st.dailyUsed + '/' + st.dailyLimit + '회)';
+      disabled = true;
+    } else if (st.cooldownRemainingSeconds > 0) {
+      label = '⏳ ' + st.cooldownRemainingSeconds + '초 후 다시 시청 가능 (오늘 ' + st.dailyUsed + '/' + st.dailyLimit + '회)';
+      disabled = true;
+    } else {
+      label = '🎬 짧은 광고 보고 +' + st.rewardCredits + ' AI 크레딧 무료 충전 (오늘 ' + st.dailyUsed + '/' + st.dailyLimit + '회)';
+      disabled = false;
+    }
+
+    document.querySelectorAll('[data-watch-ad-reward]').forEach(function (btn) {
+      btn.textContent = label;
+      btn.disabled = disabled;
+    });
+
+    if ($('ad-reward-quota-badge')) {
+      $('ad-reward-quota-badge').textContent = '오늘 ' + st.dailyUsed + '/' + st.dailyLimit + '회';
+      $('ad-reward-quota-badge').className = 'chip ' + (st.remainingToday > 0 ? 'chip-green' : 'chip-gray');
+    }
+
+    var webNote = '📱 보상형 동영상 광고 무료 충전은 Android 앱(StudyOMR) 전용 기능입니다. 웹(PWA)에서는 오프라인 PDF 파싱과 로컬 풀이노트를 무료로 이용할 수 있습니다.';
+    [$('ad-reward-platform-note'), $('modal-ad-reward-platform-note')].forEach(function (el) {
+      if (!el) return;
+      if (!st.isNativeAvailable) {
+        el.textContent = webNote;
+        el.classList.remove('hidden');
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+    });
+
+    if (st.cooldownRemainingSeconds > 0 && !state.adCooldownTimerId) {
+      state.adCooldownTimerId = setInterval(function () {
+        var cur = AdMob.getStatus();
+        if (cur.cooldownRemainingSeconds <= 0) {
+          clearInterval(state.adCooldownTimerId);
+          state.adCooldownTimerId = null;
+        }
+        syncAdRewardUi();
+      }, 1000);
+    } else if (st.cooldownRemainingSeconds <= 0 && state.adCooldownTimerId) {
+      clearInterval(state.adCooldownTimerId);
+      state.adCooldownTimerId = null;
+    }
+  }
+
+  function openLowCreditsModal(customMessage) {
+    updateHeaderCreditPill();
+    if ($('low-credit-message')) {
+      $('low-credit-message').textContent = customMessage ||
+        'AI 답지 인식·다중 문제 크롭·해설 다듬기에는 AI 크레딧이 필요합니다. 짧은 보상형 광고를 시청하면 무료로 +5 크레딧이 즉시 충전됩니다!';
+    }
+    setAdRewardStatusMessage('', '', 'modal');
+    syncAdRewardUi();
+    openModal('modal-low-credits');
+  }
+
+  async function handleWatchAdReward(source) {
+    if (!AdMob || typeof AdMob.watchRewardedAd !== 'function') return;
+    setAdRewardStatusMessage('광고를 준비하는 중입니다...', '', source);
+    syncAdRewardUi();
+    try {
+      var res = await AdMob.watchRewardedAd();
+      updateHeaderCreditPill();
+      syncAdRewardUi();
+
+      if (res && res.isWebFallback) {
+        setAdRewardStatusMessage(res.message, '', source);
+        showToast('📱 보상형 광고 충전은 Android 앱 전용 기능입니다.');
+        return;
+      }
+
+      if (!res || !res.ok) {
+        var errMsg = (res && res.message) || '광고 보상을 지급하지 못했습니다.';
+        setAdRewardStatusMessage(errMsg, 'error', source);
+        showToast(errMsg);
+        return;
+      }
+
+      var okMsg = (res.message || '광고 시청 보상으로 +5 AI 크레딧이 충전되었습니다!') +
+        ' (잔여 ' + res.creditsRemaining + ' 크레딧 · 오늘 남은 ' + res.remainingToday + '회)';
+      setAdRewardStatusMessage(okMsg, 'success', source);
+      if (state.activeTab === 'settings') await renderSettingsTab();
+      showToast('🎉 +5 AI 크레딧 무료 충전 완료! (잔여 ' + res.creditsRemaining + ')');
+    } catch (err) {
+      var msg = (err && err.message) || '광고 재생 중 오류가 발생했습니다.';
+      setAdRewardStatusMessage(msg, 'error', source);
+      syncAdRewardUi();
+      showToast(msg);
+    }
   }
 
   function updateTopBar() {
@@ -189,7 +323,7 @@
       subEl.textContent = '과목별 정답률 · 취약 문항 TOP';
     } else {
       titleEl.textContent = '설정 · 플랜';
-      subEl.textContent = '구독 크레딧 · AI/동기화 · 백업';
+      subEl.textContent = '무료 충전 · 플랜 · AI/동기화';
     }
     backBtn.classList.toggle('hidden', !showBack);
   }
@@ -1190,6 +1324,9 @@
       showToast(results.length + '개의 문제를 추출했습니다!');
     } catch (err) {
       showToast('분석 오류: ' + (err.message || '실패'));
+      if (isInsufficientCreditsError(err)) {
+        openLowCreditsModal(err.message);
+      }
     } finally {
       $('batch-progress-box').classList.add('hidden');
     }
@@ -1326,6 +1463,7 @@
     var stats = await Storage.getStats();
     $('settings-storage-stats').textContent =
       '저장 현황: 시험 ' + stats.examCount + '개 · 응시 ' + stats.attemptCount + '회 · 리스트 ' + stats.listCount + '개 · 노트 ' + stats.noteCount + '개 · 이미지 ' + stats.imageCount + '장 (' + formatBytes(stats.totalImageBytes) + ')';
+    syncAdRewardUi();
   }
 
   function setPassRedeemStatus(msg, kind) {
@@ -1365,6 +1503,18 @@
     });
 
     $('btn-header-back').addEventListener('click', handleHeaderBack);
+    if ($('header-credit-pill')) {
+      $('header-credit-pill').addEventListener('click', function () {
+        openLowCreditsModal();
+      });
+    }
+    if ($('btn-low-credit-go-pass')) {
+      $('btn-low-credit-go-pass').addEventListener('click', async function () {
+        closeModal('modal-low-credits');
+        await switchTab('settings');
+        if ($('input-pass-code')) $('input-pass-code').focus();
+      });
+    }
     $('btn-toggle-theme').addEventListener('click', function () {
       var dark = document.body.classList.toggle('dark');
       try { localStorage.setItem('studyomr_theme', dark ? 'dark' : 'light'); } catch (_e) {}
@@ -1465,6 +1615,9 @@
         setScanStatus('AI 인식 완료! 정답 ' + res.extractedCount + '개 · 해설 ' + res.explanationCount + '개', 'success');
       } catch (err) {
         setScanStatus(err.message || 'AI 인식 실패', 'error');
+        if (isInsufficientCreditsError(err)) {
+          openLowCreditsModal(err.message);
+        }
       }
     });
     $('uploaded-photos-strip').addEventListener('click', async function (e) {
@@ -1879,6 +2032,9 @@
         showToast('🪄 AI 다듬기 완료!');
       } catch (err) {
         showToast(err.message || 'AI 다듬기 실패');
+        if (isInsufficientCreditsError(err)) {
+          openLowCreditsModal(err.message);
+        }
       }
     });
 
@@ -2060,6 +2216,9 @@
         $('cloud-auth-status').textContent = res.message || '';
         if (res.ok) {
           $('cloud-auth-password').value = '';
+          if (AdMob && typeof AdMob.refreshStatusFromServer === 'function') {
+            await AdMob.refreshStatusFromServer();
+          }
           updateHeaderCreditPill();
           await renderSettingsTab();
           showToast('☁️ ' + res.message);
@@ -2147,6 +2306,7 @@
           return;
         }
         await Storage.clearAllData();
+        if (AdMob && typeof AdMob.resetLocalState === 'function') AdMob.resetLocalState();
         await Storage.init();
         await refreshAllData();
         closeModal('modal-delete-account');
@@ -2281,6 +2441,7 @@
       if (!window.confirm('기기 내 모든 시험, 응시 기록, 풀이노트를 삭제하고 초기 샘플 상태로 재설정할까요?')) return;
       await Storage.clearAllData();
       if (Cloud && typeof Cloud.resetDemoState === 'function') Cloud.resetDemoState();
+      if (AdMob && typeof AdMob.resetLocalState === 'function') AdMob.resetLocalState();
       await Storage.init();
       await refreshAllData();
       updateHeaderCreditPill();
@@ -2288,8 +2449,10 @@
       showToast('로컬 데이터가 안전하게 초기화되었습니다.');
     });
 
-    // Global image zoom, AI report trigger & modal close
+    // Global image zoom, AI report trigger, AdMob reward trigger & modal close
     document.addEventListener('click', function (e) {
+      var adBtn = e.target.closest('[data-watch-ad-reward]');
+      if (adBtn) { handleWatchAdReward(adBtn.getAttribute('data-watch-ad-reward')); return; }
       var repBtn = e.target.closest('[data-report-ai]');
       if (repBtn) { openReportAiModal(repBtn.getAttribute('data-report-ai')); return; }
       var zoom = e.target.closest('[data-zoom-src]');
@@ -2412,6 +2575,13 @@
     registerServiceWorker();
     await Storage.init();
     await refreshAllData();
+    if (AdMob && typeof AdMob.refreshStatusFromServer === 'function') {
+      AdMob.refreshStatusFromServer().then(function () {
+        updateHeaderCreditPill();
+        syncAdRewardUi();
+      }).catch(function () {});
+    }
+    syncAdRewardUi();
     renderOmrHome();
     updateTopBar();
   }
