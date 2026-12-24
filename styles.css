@@ -643,7 +643,7 @@ html, body {
 .reader-badges-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .reader-tags { display: flex; gap: 4px; flex-wrap: wrap; }
 .reader-title { margin: 0; font-size: 19px; font-weight: 800; }
-.reader-blind-bar { display: flex; justify-content: flex-end; margin: 10px 0; }
+.reader-blind-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 .reader-explanation-wrap { position: relative; min-height: 70px; }
 .reader-blind-cover {
   padding: 28px 16px;
@@ -718,3 +718,123 @@ html, body {
 
 .toast-container { position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px); transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 420px); pointer-events: none; }
 .toast { background: #0f172a; color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+
+/* Commercial Pass Code, Cloud Auth, AI Report & Policy UI */
+.pass-redeem-panel {
+  border-top: 4px solid var(--primary);
+  background: linear-gradient(180deg, var(--primary-soft) 0%, var(--surface) 44%);
+}
+.pass-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.pass-code-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+#pass-demo-badge { cursor: pointer; }
+
+.cloud-auth-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.cloud-auth-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+@media (min-width: 600px) { .cloud-auth-fields { grid-template-columns: 1fr 1fr; } }
+.cloud-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cloud-config-details {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--surface-2);
+}
+.cloud-config-details summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.danger-zone-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-report-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-report-ai:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.delete-step-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.delete-warn-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.delete-warn-list li { margin-bottom: 4px; }
+
+.legal-footer-panel {
+  background: var(--surface-2);
+}
+.legal-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.legal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}

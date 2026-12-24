@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>개인정보처리방침 — StudyOMR (불편해서만듦)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --soft: #eff6ff;
+      --warn-bg: #fef2f2;
+      --warn-border: #fecaca;
+      --warn-text: #991b1b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #60a5fa;
+        --soft: rgba(59, 130, 246, 0.16);
+        --warn-bg: rgba(220, 38, 38, 0.16);
+        --warn-border: rgba(248, 113, 113, 0.4);
+        --warn-text: #fca5a5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--soft);
+      font-size: 13.5px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; font-weight: 900; }
+    .meta { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+    h2 {
+      margin: 24px 0 10px;
+      font-size: 16.5px;
+      font-weight: 800;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    p, li { color: var(--text); margin: 0 0 8px; }
+    ul { padding-left: 20px; margin: 6px 0 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--soft); font-weight: 800; }
+    .callout {
+      margin: 14px 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+    .callout strong { display: block; margin-bottom: 4px; }
+    a { color: var(--primary); }
+    .footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav class="topbar">
+      <a class="back-link" href="./index.html">← StudyOMR 앱으로 돌아가기</a>
+      <a class="back-link" href="./terms.html">이용약관 보기</a>
+    </nav>
+
+    <article class="card">
+      <h1>StudyOMR 개인정보처리방침</h1>
+      <p class="meta">운영자: 불편해서만듦 · 문의: <a href="mailto:awdfth170915@gmail.com">awdfth170915@gmail.com</a> · 시행일: 2026년 1월 1일</p>
+
+      <p>
+        <strong>불편해서만듦</strong>(이하 "운영자")은 <strong>StudyOMR (OMR 풀이노트)</strong> 서비스(웹/PWA 및 Android 앱 포함)를 이용하는
+        이용자의 개인정보를 소중하게 보호하며, 「개인정보 보호법」 및 Google Play 데이터 보안(Data Safety) 정책을 준수합니다.
+      </p>
+
+      <h2>1. 수집하는 개인정보 항목 및 수집 방법</h2>
+      <p>StudyOMR은 로그인 없이도 기기 내부(IndexedDB)에서 오프라인 무료 모드로 이용할 수 있으며, 클라우드 동기화·이용권 등록·AI 프록시 기능을 선택한 경우에만 최소한의 정보를 수집합니다.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>구분</th>
+            <th>수집 항목</th>
+            <th>수집 시점</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>로컬/오프라인 모드</td>
+            <td>개인정보 미수집 (모든 시험·응시·풀이노트는 사용자 기기에만 저장)</td>
+            <td>비로그인 사용 시</td>
+          </tr>
+          <tr>
+            <td>계정 및 인증</td>
+            <td>이메일 주소, 암호화된 인증 토큰(JWT), 사용자 고유 식별자(UUID)</td>
+            <td>이메일 로그인/회원가입 시</td>
+          </tr>
+          <tr>
+            <td>클라우드 동기화</td>
+            <td>이용자가 직접 등록한 시험 답지, OMR 마킹 기록, 오답 풀이노트, 첨부 학습 이미지</td>
+            <td>클라우드 동기화 실행 시</td>
+          </tr>
+          <tr>
+            <td>이용권 및 크레딧</td>
+            <td>이용권 코드 사용 이력, 플랜 만료일, AI 크레딧 차감·환불 원장</td>
+            <td>이용권 등록 / AI 호출 시</td>
+          </tr>
+          <tr>
+            <td>AI 콘텐츠 신고</td>
+            <td>신고 대상 유형, 신고 사유, 상세 내용(선택), 사용자 식별자(로그인 시)</td>
+            <td>AI 오류·부적절 신고 제출 시</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>2. 개인정보의 이용 목적</h2>
+      <ul>
+        <li>회원 식별, 로그인 세션 유지, 멀티기기 간 OMR·풀이노트 클라우드 동기화 제공</li>
+        <li>1개월 집중 패스·크레딧 팩 이용권 적용 및 AI 크레딧 잔액의 안전한 서버 원장 관리</li>
+        <li>AI 답지 인식·다중 크롭·해설 정리 기능의 서버 프록시 처리 및 오류 시 자동 크레딧 환불</li>
+        <li>AI 생성 콘텐츠 오류·부적절 내용 신고 검토 및 서비스 품질 개선, 고객 문의 응대</li>
+      </ul>
+
+      <h2>3. 개인정보의 보유·이용 기간 및 파기 절차</h2>
+      <ul>
+        <li><strong>원칙</strong>: 회원 탈퇴(계정 삭제) 또는 이용 목적 달성 시 지체 없이 영구 파기합니다.</li>
+        <li><strong>AI 분석 이미지·텍스트</strong>: 서버 AI 프록시는 분석 요청을 전달하는 용도로만 임시 처리하며, 별도의 모델 재학습에 사용하지 않습니다.</li>
+        <li><strong>관계 법령에 따른 보관</strong>: 「전자상거래 등에서의 소비자보호에 관한 법률」 등 법령에 따라 보존이 필요한 거래·대금 결제 기록은 법정 기간 동안 안전하게 분리 보관 후 파기합니다.</li>
+      </ul>
+
+      <h2>4. 제3자 제공 및 처리 위탁 (광고 목적 판매 없음)</h2>
+      <p>운영자는 이용자의 개인정보를 제3자에게 판매하거나 광고·타겟 마케팅 목적으로 공유하지 않습니다. 서비스 제공을 위한 인프라 위탁 현황은 아래와 같습니다.</p>
+      <ul>
+        <li><strong>Supabase Inc.</strong>: 클라우드 인증(Auth), PostgreSQL 데이터베이스(행 단위 보안 RLS 적용), 비공개 파일 스토리지, Edge Functions 운영</li>
+        <li><strong>Google LLC (Gemini API)</strong>: 이용자가 AI 답지 인식·문제 크롭·해설 다듬기를 실행한 경우 서버 프록시를 통해 요청 데이터 처리</li>
+      </ul>
+
+      <h2 id="account-deletion">5. 이용자의 권리 및 계정·데이터 영구 삭제 방법 (Google Play 정책 준수)</h2>
+      <div class="callout">
+        <strong>① 앱 내에서 즉시 영구 삭제 (권장)</strong>
+        앱 하단 <b>[설정/플랜] → [클라우드 계정 · 멀티기기 동기화] → [계정 및 클라우드 데이터 영구 삭제]</b>에서 2단계 확인을 완료하면
+        클라우드 계정(Auth), 모든 시험·응시·풀이노트 레코드, 업로드된 학습 이미지 및 기기 내 로컬 데이터가 즉시 영구 삭제됩니다.
+      </div>
+      <div class="callout">
+        <strong>② 앱 미설치 상태 또는 웹 이메일 삭제 요청</strong>
+        앱을 삭제했거나 직접 접속이 어려운 경우, 가입한 이메일 주소를 기재하여
+        <a href="mailto:awdfth170915@gmail.com">awdfth170915@gmail.com</a>으로 삭제를 요청해 주세요.
+        본인 확인 후 <strong>7일 이내</strong>에 해당 계정과 모든 클라우드 데이터를 영구 파기하고 회신해 드립니다.
+      </div>
+
+      <h2>6. 개인정보의 안전성 확보 조치</h2>
+      <ul>
+        <li>모든 클라우드 통신은 HTTPS(TLS 1.2 이상)로 암호화되며 Android WebView 혼합 콘텐츠를 차단합니다.</li>
+        <li>데이터베이스 전 테이블에 Row Level Security(RLS)를 적용하여 본인 인증 토큰 외 타인의 데이터 접근을 원천 차단합니다.</li>
+        <li>AI API 키는 클라이언트 앱에 포함되지 않으며 서버 환경변수에서만 안전하게 관리됩니다.</li>
+      </ul>
+
+      <h2>7. 개인정보 보호책임자 및 문의처</h2>
+      <ul>
+        <li><strong>운영 브랜드 / 담당자</strong>: 불편해서만듦 (StudyOMR 운영팀)</li>
+        <li><strong>문의 이메일</strong>: <a href="mailto:awdfth170915@gmail.com">awdfth170915@gmail.com</a></li>
+      </ul>
+
+      <footer class="footer">
+        <span>© 불편해서만듦 · StudyOMR</span>
+        <a href="./terms.html">이용약관 →</a>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

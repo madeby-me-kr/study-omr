@@ -14,6 +14,7 @@
     mode: 'proxy', // 'proxy' | 'local_test'
     proxyUrl: '',  // e.g. https://<project-ref>.supabase.co/functions/v1/ai-proxy
     proxyAuthToken: '',
+    proxyApiKey: '',
     localApiKey: '',
     model: 'gemini-2.5-flash-lite',
     creditsRemaining: 20,
@@ -31,6 +32,7 @@
             if (parsed.mode === 'proxy' || parsed.mode === 'local_test') cfg.mode = parsed.mode;
             if (typeof parsed.proxyUrl === 'string') cfg.proxyUrl = parsed.proxyUrl.trim();
             if (typeof parsed.proxyAuthToken === 'string') cfg.proxyAuthToken = parsed.proxyAuthToken.trim();
+            if (typeof parsed.proxyApiKey === 'string') cfg.proxyApiKey = parsed.proxyApiKey.trim();
             if (typeof parsed.localApiKey === 'string') cfg.localApiKey = parsed.localApiKey.trim();
             if (typeof parsed.model === 'string' && parsed.model.trim()) cfg.model = parsed.model.trim();
             if (typeof parsed.creditsRemaining === 'number' && isFinite(parsed.creditsRemaining)) {
@@ -48,6 +50,7 @@
     var merged = Object.assign({}, loadConfig(), next || {});
     merged.proxyUrl = String(merged.proxyUrl || '').trim();
     merged.proxyAuthToken = String(merged.proxyAuthToken || '').trim();
+    merged.proxyApiKey = String(merged.proxyApiKey || '').trim();
     merged.localApiKey = String(merged.localApiKey || '').trim();
     merged.model = String(merged.model || DEFAULT_CONFIG.model).trim();
     try {
@@ -94,17 +97,27 @@
     var imgParts = imageDataUrl ? dataUrlToParts(imageDataUrl) : null;
 
     if (cfg.mode === 'proxy') {
-      if (!cfg.proxyUrl || !cfg.proxyAuthToken) {
-        throw new Error('서버 AI 프록시 URL과 로그인 토큰이 필요합니다. [설정/플랜]에서 연결하거나 로컬 테스트 모드를 선택하세요.');
+      var cloudCfg = (root && root.StudyOmrCloud && typeof root.StudyOmrCloud.getConfig === 'function')
+        ? root.StudyOmrCloud.getConfig()
+        : ((root && root.STUDYOMR_CLOUD_CONFIG) || {});
+      var effectiveProxyUrl = cfg.proxyUrl || (cloudCfg.supabaseUrl ? (String(cloudCfg.supabaseUrl).replace(/\/+$/, '') + '/functions/v1/ai-proxy') : '');
+      var effectiveApiKey = cfg.proxyApiKey || cloudCfg.supabaseAnonKey || '';
+      var token = String(cfg.proxyAuthToken || '').trim();
+      if (!effectiveProxyUrl || !token || /^sb_publishable_/i.test(token)) {
+        throw new Error('서버 AI 프록시 사용을 위해 클라우드 계정으로 로그인해 주세요. (또는 로컬 테스트 모드를 선택하세요.)');
       }
       var reqId = 'req_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-      var res = await fetch(cfg.proxyUrl, {
+      var proxyHeaders = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token,
+        'x-request-id': reqId
+      };
+      if (effectiveApiKey) {
+        proxyHeaders['apikey'] = effectiveApiKey;
+      }
+      var res = await fetch(effectiveProxyUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + cfg.proxyAuthToken,
-          'x-request-id': reqId
-        },
+        headers: proxyHeaders,
         body: JSON.stringify({
           action: action,
           requestId: reqId,

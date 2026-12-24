@@ -10,6 +10,7 @@
   var Formatter = window.StudyFormatter;
   var AI = window.StudyAIAdapter;
   var Sync = window.StudySyncAdapter;
+  var Cloud = window.StudyOmrCloud;
 
   var STATUS_META = {
     confused: { label: '😵 헷갈림', cls: 'chip-amber', next: 'reviewing' },
@@ -1240,18 +1241,64 @@
     }
   }
 
-  /* ==================== TAB 4: SETTINGS / PLAN / BACKUP ==================== */
+  /* ==================== TAB 4: SETTINGS / PLAN / CLOUD / BACKUP ==================== */
   async function renderSettingsTab() {
     var aiCfg = AI.loadConfig();
     var syncCfg = Sync.loadConfig();
-    var stats = await Storage.getStats();
+    var planMeta = Cloud ? Cloud.getPlanMeta() : { planTier: aiCfg.planTier, planExpiresAt: null, creditsRemaining: aiCfg.creditsRemaining };
 
-    var tierObj = Sync.PLAN_TIERS.find(function (p) { return p.id === aiCfg.planTier; }) || Sync.PLAN_TIERS[0];
-    $('settings-plan-status').textContent = '현재 플랜: ' + tierObj.name + ' · 잔여 ' + aiCfg.creditsRemaining + ' 크레딧';
-    $('settings-plan-badge').textContent = aiCfg.planTier.toUpperCase();
+    var tierObj = Sync.PLAN_TIERS.find(function (p) { return p.id === planMeta.planTier; }) || Sync.PLAN_TIERS[0];
+    $('settings-plan-status').textContent = '현재 플랜: ' + tierObj.name + ' · 잔여 ' + planMeta.creditsRemaining + ' 크레딧';
+    $('settings-plan-badge').textContent = String(planMeta.planTier || 'free').toUpperCase();
+    var expEl = $('settings-plan-expiry');
+    if (expEl) {
+      if (planMeta.planExpiresAt) {
+        var expDate = new Date(planMeta.planExpiresAt);
+        expEl.textContent = '이용권 만료 예정일: ' + expDate.getFullYear() + '-' + String(expDate.getMonth() + 1).padStart(2, '0') + '-' + String(expDate.getDate()).padStart(2, '0');
+        expEl.classList.remove('hidden');
+      } else {
+        expEl.textContent = '';
+        expEl.classList.add('hidden');
+      }
+    }
+
+    // Cloud Account Card & Pass code demo badge visibility
+    var cloudCfg = Cloud ? Cloud.getConfig() : { supabaseUrl: '', supabaseAnonKey: '' };
+    var isCloud = Boolean(Cloud && Cloud.isCloudConfigured());
+    var session = Cloud ? Cloud.getSession() : null;
+    var signedIn = Boolean(isCloud && session && session.user && session.user.id);
+    var cloudHost = cloudCfg.supabaseUrl ? cloudCfg.supabaseUrl.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') : '';
+
+    // Keep SOMR-DEMO-30DAY visible before sign-in for seamless offline trial; hide once signed into live cloud
+    if ($('pass-demo-badge')) $('pass-demo-badge').classList.toggle('hidden', signedIn);
+    if ($('pass-demo-hint')) $('pass-demo-hint').classList.toggle('hidden', signedIn);
+
+    if ($('cloud-mode-desc')) {
+      if (signedIn && cloudHost) {
+        $('cloud-mode-desc').textContent = '서울 실서버 연결됨 (' + cloudHost + ') · 멀티기기 클라우드 동기화·실제 이용권·AI 프록시 활성화';
+      } else if (isCloud && cloudHost) {
+        $('cloud-mode-desc').textContent = '실서버 연결 준비됨 (' + cloudHost + ') · 로그인 전에는 무료 오프라인 체험(체험 코드 SOMR-DEMO-30DAY)으로 동작하며, 이메일 로그인 시 클라우드 동기화가 활성화됩니다.';
+      } else {
+        $('cloud-mode-desc').textContent = '기본값은 비로그인 오프라인 로컬(IndexedDB)이며, Supabase 연결 시 멀티기기 동기화를 지원합니다.';
+      }
+    }
+    if ($('cloud-auth-badge')) {
+      $('cloud-auth-badge').textContent = signedIn
+        ? ('클라우드 연결됨 · ' + cloudHost)
+        : (isCloud ? ('실서버 대기 (' + cloudHost + ')') : '로컬/데모 모드');
+      $('cloud-auth-badge').className = 'chip ' + (signedIn ? 'chip-green' : (isCloud ? 'chip-blue' : 'chip-gray'));
+    }
+    if ($('cloud-auth-logged-out')) $('cloud-auth-logged-out').classList.toggle('hidden', signedIn);
+    if ($('cloud-auth-logged-in')) $('cloud-auth-logged-in').classList.toggle('hidden', !signedIn);
+    if (signedIn && $('cloud-user-email')) {
+      $('cloud-user-email').textContent = session.user.email || '로그인 사용자';
+    }
+    if ($('cloud-last-sync')) {
+      $('cloud-last-sync').textContent = '마지막 동기화: ' + (syncCfg.lastSyncedAt ? formatDate(syncCfg.lastSyncedAt) : '아직 기록 없음');
+    }
 
     $('plan-tiers-grid').innerHTML = Sync.PLAN_TIERS.map(function (tier) {
-      var active = tier.id === aiCfg.planTier;
+      var active = tier.id === planMeta.planTier;
       return '<div class="plan-card' + (active ? ' active' : '') + '">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + esc(tier.name) + '</strong>' +
         (tier.badge ? '<span class="chip chip-amber">' + esc(tier.badge) + '</span>' : '') + '</div>' +
@@ -1263,20 +1310,49 @@
     }).join('');
 
     $('cfg-ai-mode').value = aiCfg.mode;
-    $('cfg-ai-proxy-url').value = aiCfg.proxyUrl;
+    $('cfg-ai-proxy-url').value = aiCfg.proxyUrl || (cloudCfg.supabaseUrl ? (cloudCfg.supabaseUrl + '/functions/v1/ai-proxy') : '');
     $('cfg-ai-proxy-token').value = aiCfg.proxyAuthToken;
     $('cfg-ai-local-key').value = aiCfg.localApiKey;
     $('cfg-ai-model').value = aiCfg.model;
     $('cfg-ai-proxy-group').classList.toggle('hidden', aiCfg.mode !== 'proxy');
     $('cfg-ai-local-group').classList.toggle('hidden', aiCfg.mode !== 'local_test');
 
-    $('cfg-sync-mode').value = syncCfg.mode;
-    $('cfg-sync-url').value = syncCfg.supabaseUrl;
-    $('cfg-sync-anon-key').value = syncCfg.supabaseAnonKey;
-    $('cfg-sync-supabase-group').classList.toggle('hidden', syncCfg.mode !== 'supabase');
+    var effectiveSyncMode = syncCfg.supabaseUrl ? syncCfg.mode : (isCloud ? 'supabase' : syncCfg.mode);
+    $('cfg-sync-mode').value = effectiveSyncMode;
+    $('cfg-sync-url').value = syncCfg.supabaseUrl || cloudCfg.supabaseUrl || '';
+    $('cfg-sync-anon-key').value = syncCfg.supabaseAnonKey || cloudCfg.supabaseAnonKey || '';
+    $('cfg-sync-supabase-group').classList.toggle('hidden', effectiveSyncMode !== 'supabase');
 
+    var stats = await Storage.getStats();
     $('settings-storage-stats').textContent =
       '저장 현황: 시험 ' + stats.examCount + '개 · 응시 ' + stats.attemptCount + '회 · 리스트 ' + stats.listCount + '개 · 노트 ' + stats.noteCount + '개 · 이미지 ' + stats.imageCount + '장 (' + formatBytes(stats.totalImageBytes) + ')';
+  }
+
+  function setPassRedeemStatus(msg, kind) {
+    var el = $('pass-redeem-status');
+    if (!el) return;
+    if (!msg) { el.className = 'scan-status hidden'; el.textContent = ''; return; }
+    el.textContent = msg;
+    el.className = 'scan-status' + (kind ? (' ' + kind) : '');
+  }
+
+  function openReportAiModal(targetType) {
+    if ($('report-ai-target') && targetType) $('report-ai-target').value = targetType;
+    if ($('report-ai-detail')) $('report-ai-detail').value = '';
+    if ($('report-ai-status')) $('report-ai-status').textContent = '';
+    openModal('modal-report-ai');
+  }
+
+  function openDeleteAccountModal() {
+    $('delete-acc-step-1').classList.remove('hidden');
+    $('delete-acc-step-2').classList.add('hidden');
+    $('btn-delete-acc-back').classList.add('hidden');
+    $('btn-delete-acc-next').classList.remove('hidden');
+    $('btn-delete-acc-execute').classList.add('hidden');
+    $('btn-delete-acc-execute').disabled = true;
+    $('input-delete-acc-confirm').value = '';
+    $('delete-acc-status').textContent = '';
+    openModal('modal-delete-account');
   }
 
   /* ==================== EVENT BINDING ==================== */
@@ -1943,13 +2019,172 @@
       showToast('리스트가 저장되었습니다.');
     });
 
-    // Settings Tab Events
+    // Settings Tab Events: Pass Code Redemption
+    if ($('pass-demo-badge')) {
+      $('pass-demo-badge').addEventListener('click', function () {
+        $('input-pass-code').value = 'SOMR-DEMO-30DAY';
+        $('input-pass-code').focus();
+      });
+    }
+    if ($('btn-redeem-pass-code')) {
+      $('btn-redeem-pass-code').addEventListener('click', async function () {
+        var code = ($('input-pass-code').value || '').trim();
+        if (!code) {
+          setPassRedeemStatus('이용권 코드를 입력해 주세요.', 'error');
+          return;
+        }
+        setPassRedeemStatus('이용권 코드를 확인하는 중...', '');
+        try {
+          var res = await Cloud.redeemPassCode(code);
+          if (!res.ok) {
+            setPassRedeemStatus(res.message || '이용권 코드 적용에 실패했습니다.', 'error');
+            showToast(res.message || '이용권 적용 실패');
+            return;
+          }
+          $('input-pass-code').value = '';
+          setPassRedeemStatus(res.message + ' (현재 잔여 ' + res.creditsRemaining + ' 크레딧)', 'success');
+          updateHeaderCreditPill();
+          await renderSettingsTab();
+          showToast('🎟️ ' + res.message);
+        } catch (err) {
+          setPassRedeemStatus(err.message || '이용권 처리 중 오류가 발생했습니다.', 'error');
+        }
+      });
+    }
+
+    // Settings Tab Events: Cloud Account Auth & Sync
+    if ($('btn-cloud-signin')) {
+      $('btn-cloud-signin').addEventListener('click', async function () {
+        $('cloud-auth-status').textContent = '로그인 중...';
+        var res = await Cloud.signInWithPassword($('cloud-auth-email').value, $('cloud-auth-password').value);
+        $('cloud-auth-status').textContent = res.message || '';
+        if (res.ok) {
+          $('cloud-auth-password').value = '';
+          updateHeaderCreditPill();
+          await renderSettingsTab();
+          showToast('☁️ ' + res.message);
+        }
+      });
+    }
+    if ($('btn-cloud-signup')) {
+      $('btn-cloud-signup').addEventListener('click', async function () {
+        $('cloud-auth-status').textContent = '회원가입 처리 중...';
+        var res = await Cloud.signUp($('cloud-auth-email').value, $('cloud-auth-password').value, '');
+        $('cloud-auth-status').textContent = res.message || '';
+        if (res.ok) {
+          updateHeaderCreditPill();
+          await renderSettingsTab();
+          showToast('☁️ ' + res.message);
+        }
+      });
+    }
+    if ($('btn-cloud-magic-link')) {
+      $('btn-cloud-magic-link').addEventListener('click', async function () {
+        $('cloud-auth-status').textContent = '매직 링크 전송 중...';
+        var res = await Cloud.sendMagicLink($('cloud-auth-email').value);
+        $('cloud-auth-status').textContent = res.message || '';
+        if (res.ok) showToast('✉️ ' + res.message);
+      });
+    }
+    if ($('btn-cloud-sync-demo')) {
+      $('btn-cloud-sync-demo').addEventListener('click', async function () {
+        var res = await Cloud.syncNow(Storage);
+        $('cloud-auth-status').textContent = res.message || '';
+        showToast(res.message || '동기화 확인 완료');
+      });
+    }
+    if ($('btn-cloud-sync-now')) {
+      $('btn-cloud-sync-now').addEventListener('click', async function () {
+        $('cloud-sync-live-status').textContent = '동기화 중...';
+        var res = await Cloud.syncNow(Storage);
+        $('cloud-sync-live-status').textContent = res.message || '';
+        if (res.ok) {
+          await refreshAllData();
+          await renderSettingsTab();
+          showToast('☁️ ' + res.message);
+        }
+      });
+    }
+    if ($('btn-cloud-signout')) {
+      $('btn-cloud-signout').addEventListener('click', async function () {
+        var res = await Cloud.signOut();
+        updateHeaderCreditPill();
+        await renderSettingsTab();
+        showToast(res.message || '로그아웃되었습니다.');
+      });
+    }
+
+    // 2-Step Account & Data Deletion Modal Events
+    if ($('btn-open-delete-account-modal')) {
+      $('btn-open-delete-account-modal').addEventListener('click', openDeleteAccountModal);
+    }
+    if ($('btn-delete-acc-next')) {
+      $('btn-delete-acc-next').addEventListener('click', function () {
+        $('delete-acc-step-1').classList.add('hidden');
+        $('delete-acc-step-2').classList.remove('hidden');
+        $('btn-delete-acc-next').classList.add('hidden');
+        $('btn-delete-acc-back').classList.remove('hidden');
+        $('btn-delete-acc-execute').classList.remove('hidden');
+        $('input-delete-acc-confirm').focus();
+      });
+    }
+    if ($('btn-delete-acc-back')) {
+      $('btn-delete-acc-back').addEventListener('click', openDeleteAccountModal);
+    }
+    if ($('input-delete-acc-confirm')) {
+      $('input-delete-acc-confirm').addEventListener('input', function (e) {
+        var v = String(e.target.value || '').trim().toUpperCase();
+        $('btn-delete-acc-execute').disabled = !(v === 'DELETE' || v === '삭제');
+      });
+    }
+    if ($('btn-delete-acc-execute')) {
+      $('btn-delete-acc-execute').addEventListener('click', async function () {
+        var confirmVal = $('input-delete-acc-confirm').value;
+        $('delete-acc-status').textContent = '영구 삭제를 진행하고 있습니다...';
+        var res = await Cloud.deleteAccount(confirmVal);
+        if (!res.ok) {
+          $('delete-acc-status').textContent = res.message || '계정 삭제에 실패했습니다.';
+          return;
+        }
+        await Storage.clearAllData();
+        await Storage.init();
+        await refreshAllData();
+        closeModal('modal-delete-account');
+        updateHeaderCreditPill();
+        await renderSettingsTab();
+        showToast('🗑️ ' + res.message);
+      });
+    }
+
+    // AI Content Report Modal Events
+    if ($('btn-report-ai-submit')) {
+      $('btn-report-ai-submit').addEventListener('click', async function () {
+        $('report-ai-status').textContent = '신고를 접수하는 중...';
+        var res = await Cloud.reportAiContent({
+          targetType: $('report-ai-target').value,
+          reason: $('report-ai-reason').value,
+          detail: $('report-ai-detail').value
+        });
+        if (!res.ok) {
+          $('report-ai-status').textContent = res.message || '신고 접수 실패';
+          return;
+        }
+        closeModal('modal-report-ai');
+        showToast('🚩 ' + res.message);
+      });
+    }
+
+    // Settings Tab Events: Plan Simulation & Adapters
     $('plan-tiers-grid').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-sim-plan]');
       if (!btn) return;
       var tierId = btn.getAttribute('data-sim-plan');
       var credits = tierId === 'pro' ? 150 : (tierId === 'pass_30d' ? 200 : 20);
-      AI.saveConfig({ planTier: tierId, creditsRemaining: credits });
+      if (Cloud) {
+        Cloud.savePlanMeta({ planTier: tierId, creditsRemaining: credits });
+      } else {
+        AI.saveConfig({ planTier: tierId, creditsRemaining: credits });
+      }
       updateHeaderCreditPill();
       renderSettingsTab();
       showToast('로컬 체험 플랜이 ' + tierId.toUpperCase() + ' (' + credits + ' 크레딧)로 전환되었습니다.');
@@ -1989,6 +2224,7 @@
         supabaseAnonKey: $('cfg-sync-anon-key').value
       });
       $('cfg-sync-status').textContent = '동기화 어댑터 설정 저장됨';
+      renderSettingsTab();
       showToast('동기화 설정이 저장되었습니다.');
     });
 
@@ -2044,14 +2280,18 @@
     $('btn-reset-all-data').addEventListener('click', async function () {
       if (!window.confirm('기기 내 모든 시험, 응시 기록, 풀이노트를 삭제하고 초기 샘플 상태로 재설정할까요?')) return;
       await Storage.clearAllData();
+      if (Cloud && typeof Cloud.resetDemoState === 'function') Cloud.resetDemoState();
       await Storage.init();
       await refreshAllData();
+      updateHeaderCreditPill();
       renderSettingsTab();
       showToast('로컬 데이터가 안전하게 초기화되었습니다.');
     });
 
-    // Global image zoom & modal close
+    // Global image zoom, AI report trigger & modal close
     document.addEventListener('click', function (e) {
+      var repBtn = e.target.closest('[data-report-ai]');
+      if (repBtn) { openReportAiModal(repBtn.getAttribute('data-report-ai')); return; }
       var zoom = e.target.closest('[data-zoom-src]');
       if (zoom) { openLightbox(zoom.getAttribute('data-zoom-src'), '이미지 확대'); return; }
       var cl = e.target.closest('.modal-close');
